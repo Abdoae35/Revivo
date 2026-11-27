@@ -52,7 +52,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{{registrationBody}}",
+              "raw": "{\r\n  \"name\": \"Revivo Test User\",\r\n  \"email\": \"{{registrationEmail}}\",\r\n  \"password\": \"{{registrationPassword}}\"\r\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -177,7 +177,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{{registrationBody}}",
+              "raw": "{\r\n  \"name\": \"Revivo Test User\",\r\n  \"email\": \"{{registrationEmail}}\",\r\n  \"password\": \"{{registrationPassword}}\"\r\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -209,6 +209,8 @@
                 "exec": [
                   "const email = `revivo-login-${pm.variables.replaceIn('{{$guid}}')}@example.com`;",
                   "const password = pm.environment.get('testPassword') || `Revivo-${pm.variables.replaceIn('{{$guid}}')}-aA1!`;",
+                  "pm.variables.set('loginEmail', email);",
+                  "pm.variables.set('loginPassword', typeof password === 'undefined' ? 'invalid-test-password' : password);",
                   "pm.variables.set('loginBody', JSON.stringify({ email, password }));",
                   "pm.sendRequest({ url: pm.variables.replaceIn('{{baseUrl}}/api/auth/register'), method: 'POST', header: { 'Content-Type': 'application/json' }, body: { mode: 'raw', raw: JSON.stringify({ name: 'Login Test User', email, password }) } }, (error, response) => {",
                   "    pm.test('Login fixture was registered', () => { pm.expect(error).to.equal(null); pm.expect(response.code).to.equal(201); });",
@@ -242,7 +244,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{{loginBody}}",
+              "raw": "{\r\n  \"email\": \"{{loginEmail}}\",\r\n  \"password\": \"{{loginPassword}}\"\r\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -273,6 +275,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "const email = `missing-${pm.variables.replaceIn('{{$guid}}')}@example.com`;",
+                  "pm.variables.set('loginEmail', email);",
+                  "pm.variables.set('loginPassword', typeof password === 'undefined' ? 'invalid-test-password' : password);",
                   "pm.variables.set('loginBody', JSON.stringify({ email, password: 'invalid-test-password' }));"
                 ]
               }
@@ -297,7 +301,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{{loginBody}}",
+              "raw": "{\r\n  \"email\": \"{{loginEmail}}\",\r\n  \"password\": \"{{loginPassword}}\"\r\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -465,7 +469,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{{vehicleBody}}",
+              "raw": "{\r\n  \"carModelId\": {{carModelId}},\r\n  \"year\": 2024,\r\n  \"currentMileageKm\": 12000,\r\n  \"nickname\": \"Daily driver\",\r\n  \"imageUrl\": null\r\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -615,7 +619,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{{vehicleBody}}",
+              "raw": "{\r\n  \"carModelId\": {{carModelId}},\r\n  \"year\": 2024,\r\n  \"currentMileageKm\": 12000,\r\n  \"nickname\": \"Daily driver\",\r\n  \"imageUrl\": null\r\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -831,7 +835,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{{vehicleBody}}",
+              "raw": "{\r\n  \"carModelId\": -1,\r\n  \"year\": 1800,\r\n  \"currentMileageKm\": -1\r\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1590,6 +1594,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "const today = new Date().toISOString().slice(0,10);",
+                  "pm.variables.set('maintenanceDate', today);",
                   "pm.variables.set('maintenanceBody', JSON.stringify({category:'Fluids',itemName:'Engine Oil',maintenanceDate:today,mileageKm:15000,costEgp:850.50,notes:'Oil and filter changed'}));"
                 ]
               }
@@ -1632,7 +1637,7 @@
             "description": "Requires accessToken and an owned vehicleId. Saves maintenanceId.",
             "body": {
               "mode": "raw",
-              "raw": "{{maintenanceBody}}",
+              "raw": "{\r\n  \"category\": \"Fluids\",\r\n  \"itemName\": \"Engine Oil\",\r\n  \"maintenanceDate\": \"{{maintenanceDate}}\",\r\n  \"mileageKm\": 15000,\r\n  \"costEgp\": 850.50,\r\n  \"notes\": \"Oil and filter changed\"\r\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1661,6 +1666,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "const today = new Date().toISOString().slice(0,10);",
+                  "pm.variables.set('maintenanceDate', today);",
                   "pm.variables.set('secondMaintenanceBody', JSON.stringify({category:'Fluids',itemName:'Engine Oil',maintenanceDate:today,mileageKm:15100,costEgp:900.00,notes:'Second history entry'}));"
                 ]
               }
@@ -1701,7 +1707,7 @@
             "description": "Creates a second history record for the same reusable item.",
             "body": {
               "mode": "raw",
-              "raw": "{{secondMaintenanceBody}}",
+              "raw": "{\r\n  \"category\": \"Fluids\",\r\n  \"itemName\": \"Engine Oil\",\r\n  \"maintenanceDate\": \"{{maintenanceDate}}\",\r\n  \"mileageKm\": 15100,\r\n  \"costEgp\": 900.00,\r\n  \"notes\": \"Second history entry\"\r\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1828,6 +1834,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "const today = new Date().toISOString().slice(0,10);",
+                  "pm.variables.set('maintenanceDate', today);",
                   "pm.variables.set('maintenanceUpdateBody', JSON.stringify({category:'Fluids',itemName:'Engine Oil',maintenanceDate:today,mileageKm:16000,costEgp:950.00,notes:'Updated history entry'}));"
                 ]
               }
@@ -1867,7 +1874,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{{maintenanceUpdateBody}}",
+              "raw": "{\r\n  \"category\": \"Fluids\",\r\n  \"itemName\": \"Engine Oil\",\r\n  \"maintenanceDate\": \"{{maintenanceDate}}\",\r\n  \"mileageKm\": 16000,\r\n  \"costEgp\": 950.00,\r\n  \"notes\": \"Updated history entry\"\r\n}",
               "options": {
                 "raw": {
                   "language": "json"
