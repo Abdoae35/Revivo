@@ -2,11 +2,18 @@
 
 ## Current state
 
-The mobile Figma design has been built after canvas access became available. It includes eight pages, 51 feature-screen designs, an Arabic specimen, a reusable design system, and 43 prototype frames with 88 verified main journey links. `docs/MOBILE_DESIGN_HANDOFF.md` contains links, API mapping, quality checks, and implementation limitations. Backend functionality is unchanged.
+The mobile Figma design has eight pages, 51 feature-screen designs, an Arabic specimen, a reusable design system, and 43 prototype frames with 88 verified main journey links. `docs/MOBILE_DESIGN_HANDOFF.md` covers the design. The source-verified Flutter/backend package now consists of `docs/REVIVO_FLUTTER_BACKEND_HANDOFF.md`, `docs/REVIVO_API_ENDPOINT_INDEX.md`, `docs/REVIVO_FLUTTER_IMPLEMENTATION_CHECKLIST.md`, and `docs/REVIVO_BACKEND_GAPS.md`. Backend functionality is unchanged.
 
-The current checkout is `master`, tracking `origin/master`, with vehicle sharing included in commit `f72e91e`. The public README and Mermaid ERD document the implemented backend and the latest EF Core snapshot. The default suite passes 71/71. SQL integration tests remain opt-in and need a reachable configured SQL Server.
+The current checkout is `master`, tracking `origin/master`, with vehicle sharing included in commit `f72e91e`. The public README and Mermaid ERD document the implemented backend and latest EF Core snapshot. Prior history records 71/71 passing default tests; no tests or SQL migration-state check were run for the current documentation task. SQL integration tests remain opt-in and need a reachable configured SQL Server.
 
 ## Operations
+
+### 2026-11-18 — Create self-contained Flutter/backend handoff
+
+- Audited all 39 mapped business endpoints, Program.cs, DTOs, domain calculators, infrastructure services, EF configurations/migrations, Identity/JWT, tests, the design handoff, and the single Postman collection. Wrote the four documentation files listed in Current state; no application code or database was changed.
+- Compared method/path pairs from endpoint modules with the index (39/39 exact) and Postman (all mapped routes covered among 101 collection requests). Parsed all handoff JSON examples. Documented per-route ownership, inputs, outputs, status codes, UI triggers, full flows, gaps and schema relationships.
+- Started the API in Development using disposable configuration and fetched actual OpenAPI 3.1.1 metadata. It contains 39 operations but no response JSON schemas, and labels every response `200` despite actual 201/204 responses. Did not ship a misleading `docs/openapi/revivo-openapi.json`; explicit backend response metadata is needed first. Stopped the local app afterward.
+- Limitations: no business endpoint HTTP integration run, SQL migration-state query, or test suite during this documentation-only task; framework-generated binding error bodies remain unverified. No commit or push requested or performed.
 
 ### 2026-11-16 — Build the editable Revivo mobile design and prototype
 
