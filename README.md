@@ -6,7 +6,7 @@ This repository contains the backend API and tests. It does not contain a Flutte
 
 ## Features
 
-- **Accounts and vehicles:** Register and sign in with ASP.NET Core Identity and JWTs. Browse car makes, models, and available years; create and manage owned vehicles. An optional Unsplash-backed lookup supplies an illustrative car image, with a fallback response when no image is available.
+- **Accounts and vehicles:** Register and sign in with ASP.NET Core Identity and JWTs. Browse car makes, models, and available years; create and manage owned vehicles. Two public car image lookup endpoints supply vehicle photos with consistent fallback responses: an optional Unsplash-backed illustrative lookup and a keyless Wikipedia/Wikimedia year-first + model-fallback lookup.
 - **Maintenance history:** Record service date, item, mileage, notes, and cost in EGP. Browse, update, and remove records for an owned vehicle.
 - **Periodic maintenance:** Configure distance and/or time intervals and warning thresholds per maintenance item. Read current and upcoming service status, including due-soon and overdue results.
 - **Warranties:** Attach an optional warranty to a maintenance record, then view its expiration status and warning window.
@@ -24,7 +24,7 @@ This repository contains the backend API and tests. It does not contain a Flutte
 | Identity | ASP.NET Core Identity with GUID user IDs, JWT bearer authentication |
 | Tests | xUnit 2.9.3, Microsoft.NET.Test.Sdk 17.14.1, optional SQL Server integration tests |
 | API description | ASP.NET Core OpenAPI endpoint in Development |
-| Optional images | Unsplash HTTP API, memory cache |
+| Car images | Unsplash HTTP API (optional), Wikipedia/Wikimedia APIs (public), memory cache |
 
 ## Architecture
 
@@ -145,7 +145,85 @@ dotnet ef database update --project Revivo.Infrastructure --startup-project Revi
 dotnet run --project Revivo.Api --launch-profile https
 ```
 
-The HTTPS launch profile listens at `https://localhost:7076` and also configures `http://localhost:5269`. OpenAPI is available only in Development. The car catalog requires data to be useful; see [catalog data](docs/CAR_CATALOG_DATA.md) for the optional CSV import workflow. [Car images](docs/CAR_IMAGES.md) explains optional Unsplash configuration and fallback behavior.
+The HTTPS launch profile listens at `https://localhost:7076` and also configures `http://localhost:5269`. OpenAPI is available only in Development. [Car images](docs/CAR_IMAGES.md) explains optional Unsplash configuration, the public Wikipedia/Wikimedia lookup, and fallback behavior.
+
+### Car catalog data
+
+Revivo imports its vehicle make, model, and year-range catalog from the external open dataset [gor3a/vehicle-makes-models](https://github.com/gor3a/vehicle-makes-models) (`data/csv/makes-models.csv`).
+
+- **Why this source:** It provides broad coverage (164 makes and 2,621 models with `year_start`/`year_end` bounds) and explicitly includes Egypt-market makes such as **Speranza** and **El Nasr**, which are missing from many US/EU-only datasets.
+- **Why it is imported rather than committed:** The dataset is licensed under [ODbL 1.0](https://github.com/gor3a/vehicle-makes-models/blob/main/LICENSE-DATA) (requiring credit to `vehicle-makes-models` and `autoevolution.com` in public use and carrying share-alike terms for adapted databases). Keeping the CSV outside Git avoids redistributing the dataset and lets you re-run the idempotent seeder whenever upstream data is updated.
+
+To populate `CarMakes` and `CarModels` after applying migrations:
+
+```sh
+curl -L --fail --output /tmp/revivo-makes-models.csv https://raw.githubusercontent.com/gor3a/vehicle-makes-models/main/data/csv/makes-models.csv
+dotnet run --project Revivo.Api -- --seed-car-catalog /tmp/revivo-makes-models.csv
+```
+
+See [docs/CAR_CATALOG_DATA.md](docs/CAR_CATALOG_DATA.md) for full import and licensing details.
+
+### Car images (two backend options)
+
+The backend exposes two public car image endpoints that both accept `modelId` and `year` and return the same `CarImageResponse` JSON contract (`status`, `imageUrl`, `photographerName`, `photographerUrl`, `photoUrl`, `unsplashUrl`, `isExactVehicle`, `message`).
+
+#### Option 1: Wikipedia / Wikimedia (`GET /api/car-catalog/car-image/wikipedia`)
+
+- **Backend setup:** No API key or configuration is required. The API automatically sends the required Wikimedia `User-Agent` header (`RevivoApi/1.0 (car-catalog-image-service)`), filters out SVGs/logos/icons/narrow images, and caches results in memory (`found` 12 h, `noImage` 30 m, `rateLimited` 1 m).
+- **How to integrate in a client (e.g. Flutter):**
+  1. Get the vehicle's `modelId` and `year` (from `/api/car-catalog/models` and `/api/car-catalog/models/{modelId}/years`, or from a saved vehicle).
+  2. Call `GET /api/car-catalog/car-image/wikipedia?modelId={modelId}&year={year}` (no JWT required).
+  3. Inspect `status`:
+     - If `"found"` and `imageUrl` is non-null, render `imageUrl` (include a `User-Agent` header in mobile image requests so Wikimedia's CDN accepts them) and show attribution using `photographerName` linked to `photoUrl`. `unsplashUrl` is always `null`; `isExactVehicle` is `true` for exact-year Wikimedia Commons matches and `false` for Wikipedia generation/canonical model fallbacks.
+     - If `"noImage"`, `"rateLimited"`, or `"unavailable"`, show a bundled local car placeholder.
+
+#### Option 2: Unsplash (`GET /api/car-catalog/car-image`)
+
+- **Backend setup:**
+  1. Create an app in the [Unsplash Developer Portal](https://unsplash.com/developers) and copy its **Access Key**.
+  2. Store the key in .NET User Secrets (keep it outside Git):
+     ```sh
+     dotnet user-secrets set "Unsplash:AccessKey" "<your-unsplash-access-key>" --project Revivo.Api
+     ```
+  3. Restart `Revivo.Api`. Results are cached in memory (`found` 6 h, `noImage` 15 m, `rateLimited` 1 m).
+- **How to integrate in a client (e.g. Flutter):**
+  1. Call `GET /api/car-catalog/car-image?modelId={modelId}&year={year}` (no JWT required).
+  2. Inspect `status`:
+     - If `"found"` and `imageUrl` is non-null, hotlink `imageUrl` directly (do not proxy or re-host it) and display `"Photo by {photographerName} on Unsplash"` linking to `photographerUrl` and `unsplashUrl`. Avoid copying only `imageUrl` into `Vehicle.ImageUrl` without keeping attribution.
+     - If `"noImage"`, `"rateLimited"`, `"notConfigured"`, or `"unavailable"`, show a bundled local car placeholder.
+
+See [docs/CAR_IMAGES.md](docs/CAR_IMAGES.md) for full lookup tiers, filtering rules, and attribution details.
+
+### Car images (two backend options)
+
+The backend exposes two public car image endpoints that both accept `modelId` and `year` and return the same `CarImageResponse` JSON contract (`status`, `imageUrl`, `photographerName`, `photographerUrl`, `photoUrl`, `unsplashUrl`, `isExactVehicle`, `message`).
+
+#### Option 1: Wikipedia / Wikimedia (`GET /api/car-catalog/car-image/wikipedia`)
+
+- **Backend setup:** No API key or configuration is required. The API automatically sends the required Wikimedia `User-Agent` header (`RevivoApi/1.0 (car-catalog-image-service)`), filters out SVGs/logos/icons/narrow images, and caches results in memory (`found` 12 h, `noImage` 30 m, `rateLimited` 1 m).
+- **How to integrate in a client (e.g. Flutter):**
+  1. Get the vehicle's `modelId` and `year` (from `/api/car-catalog/models` and `/api/car-catalog/models/{modelId}/years`, or from a saved vehicle).
+  2. Call `GET /api/car-catalog/car-image/wikipedia?modelId={modelId}&year={year}` (no JWT required).
+  3. Inspect `status`:
+     - If `"found"` and `imageUrl` is non-null, render `imageUrl` (include a `User-Agent` header in mobile image requests so Wikimedia's CDN accepts them) and show attribution using `photographerName` linked to `photoUrl`. `unsplashUrl` is always `null`; `isExactVehicle` is `true` for exact-year Wikimedia Commons matches and `false` for Wikipedia generation/canonical model fallbacks.
+     - If `"noImage"`, `"rateLimited"`, or `"unavailable"`, show a bundled local car placeholder.
+
+#### Option 2: Unsplash (`GET /api/car-catalog/car-image`)
+
+- **Backend setup:**
+  1. Create an app in the [Unsplash Developer Portal](https://unsplash.com/developers) and copy its **Access Key**.
+  2. Store the key in .NET User Secrets (keep it outside Git):
+     ```sh
+     dotnet user-secrets set "Unsplash:AccessKey" "<your-unsplash-access-key>" --project Revivo.Api
+     ```
+  3. Restart `Revivo.Api`. Results are cached in memory (`found` 6 h, `noImage` 15 m, `rateLimited` 1 m).
+- **How to integrate in a client (e.g. Flutter):**
+  1. Call `GET /api/car-catalog/car-image?modelId={modelId}&year={year}` (no JWT required).
+  2. Inspect `status`:
+     - If `"found"` and `imageUrl` is non-null, hotlink `imageUrl` directly (do not proxy or re-host it) and display `"Photo by {photographerName} on Unsplash"` linking to `photographerUrl` and `unsplashUrl`. Avoid copying only `imageUrl` into `Vehicle.ImageUrl` without keeping attribution.
+     - If `"noImage"`, `"rateLimited"`, `"notConfigured"`, or `"unavailable"`, show a bundled local car placeholder.
+
+See [docs/CAR_IMAGES.md](docs/CAR_IMAGES.md) for full lookup tiers, filtering rules, and attribution details.
 
 ## Testing
 
@@ -181,4 +259,4 @@ docs/                   Setup guides, sharing workflow, and database ERD
 
 ## Current status
 
-The repository implements the backend features described above, including vehicle sharing and read-only shared access. Notification settings and alert retrieval are available; scheduled reminder delivery, Firebase/push delivery, and email invitations are not implemented. The Flutter dashboard is a separate future client. An external car catalog CSV and optional Unsplash credentials are needed only for their respective integrations.
+The repository implements the backend features described above, including vehicle sharing, read-only shared access, and both Unsplash and Wikipedia/Wikimedia car image endpoints. Notification settings and alert retrieval are available; scheduled reminder delivery, Firebase/push delivery, and email invitations are not implemented. The Flutter dashboard is a separate future client. An external car catalog CSV is needed to populate makes and models, and Unsplash credentials are needed only if using the Unsplash image endpoint.
