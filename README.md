@@ -65,7 +65,8 @@ Routes below show path parameters without the ASP.NET Core `:int` constraint. Un
 | GET | `/api/car-catalog/makes` | Search car makes. Public. |
 | GET | `/api/car-catalog/models` | List models for `makeId`, with optional search. Public. |
 | GET | `/api/car-catalog/models/{modelId}/years` | List known model years. Public. |
-| GET | `/api/car-catalog/car-image` | Look up an illustrative image using `modelId` and `year`. Public. |
+| GET | `/api/car-catalog/car-image` | Look up an illustrative Unsplash image using `modelId` and `year`. Public. |
+| GET | `/api/car-catalog/car-image/wikipedia` | Look up a year-matched or model-matched Wikipedia/Wikimedia image using `modelId` and `year`. Public. |
 
 ### Vehicles, sharing, and odometer
 

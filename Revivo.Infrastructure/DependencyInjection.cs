@@ -56,6 +56,21 @@ public static class DependencyInjection
         });
         services.AddScoped<ICarImageService, UnsplashCarImageService>();
 
+        const string wikimediaUserAgent = "RevivoApi/1.0 (car-catalog-image-service)";
+        services.AddHttpClient("Wikipedia", client =>
+        {
+            client.BaseAddress = new Uri("https://en.wikipedia.org/");
+            client.Timeout = TimeSpan.FromSeconds(5);
+            client.DefaultRequestHeaders.UserAgent.ParseAdd(wikimediaUserAgent);
+        });
+        services.AddHttpClient("WikimediaCommons", client =>
+        {
+            client.BaseAddress = new Uri("https://commons.wikimedia.org/");
+            client.Timeout = TimeSpan.FromSeconds(5);
+            client.DefaultRequestHeaders.UserAgent.ParseAdd(wikimediaUserAgent);
+        });
+        services.AddScoped<IWikipediaCarImageService, WikipediaCarImageService>();
+
         return services;
     }
 }

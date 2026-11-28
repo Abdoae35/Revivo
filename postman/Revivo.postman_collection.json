@@ -1579,6 +1579,136 @@
             "description": "Year 1800 is outside the valid vehicle range."
           },
           "response": []
+        },
+        {
+          "name": "Get Car Image (Wikipedia)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "const image = pm.response.json();",
+                  "pm.test('Wikipedia image response is explicit', () => { pm.expect(['found','noImage','unavailable','rateLimited']).to.include(image.status); pm.expect(image.unsplashUrl).to.equal(null); pm.expect(image.isExactVehicle).to.be.a('boolean'); pm.expect(image.message).to.be.a('string').and.not.empty; });",
+                  "pm.test('Found photos use Wikimedia URLs and attribution', () => { if (image.status === 'found') { pm.expect(image.imageUrl).to.match(/^https:\\/\\/upload\\.wikimedia\\.org\\//); pm.expect(image.photographerName).to.be.a('string').and.not.empty; pm.expect(image.photographerUrl).to.be.a('string').and.not.empty; pm.expect(image.photoUrl).to.be.a('string').and.not.empty; } else { pm.expect(image.imageUrl).to.equal(null); pm.expect(image.photographerName).to.equal(null); } });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/car-catalog/car-image/wikipedia?modelId={{carModelId}}&year={{carImageYear}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "car-catalog",
+                "car-image",
+                "wikipedia"
+              ],
+              "query": [
+                {
+                  "key": "modelId",
+                  "value": "{{carModelId}}"
+                },
+                {
+                  "key": "year",
+                  "value": "{{carImageYear}}"
+                }
+              ]
+            },
+            "description": "Public Wikipedia/Wikimedia car image lookup. Prefers an exact-year Wikimedia Commons photo (isExactVehicle=true) and falls back to the Wikipedia generation or canonical model article (isExactVehicle=false). Always returns unsplashUrl=null."
+          },
+          "response": []
+        },
+        {
+          "name": "Wikipedia Invalid Model (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Unknown model returns 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/car-catalog/car-image/wikipedia?modelId=99999999&year=2024",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "car-catalog",
+                "car-image",
+                "wikipedia"
+              ],
+              "query": [
+                {
+                  "key": "modelId",
+                  "value": "99999999"
+                },
+                {
+                  "key": "year",
+                  "value": "2024"
+                }
+              ]
+            },
+            "description": "Verifies unknown modelId returns 404 on the Wikipedia car image route."
+          },
+          "response": []
+        },
+        {
+          "name": "Wikipedia Invalid Year (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Invalid year returns 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Year validation detail is returned', () => pm.expect(pm.response.json().errors).to.have.property('year'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/car-catalog/car-image/wikipedia?modelId={{carModelId}}&year=1800",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "car-catalog",
+                "car-image",
+                "wikipedia"
+              ],
+              "query": [
+                {
+                  "key": "modelId",
+                  "value": "{{carModelId}}"
+                },
+                {
+                  "key": "year",
+                  "value": "1800"
+                }
+              ]
+            },
+            "description": "Verifies year 1800 returns 400 with a year validation error on the Wikipedia car image route."
+          },
+          "response": []
         }
       ]
     },

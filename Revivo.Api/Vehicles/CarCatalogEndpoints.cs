@@ -16,6 +16,7 @@ public static class CarCatalogEndpoints
             modelId <= 0 ? Results.ValidationProblem(new Dictionary<string, string[]> { ["modelId"] = ["A positive modelId is required."] })
                 : Results.Ok(await catalog.GetYearsAsync(modelId, cancellationToken)));
         group.MapGet("/car-image", GetCarImageAsync);
+        group.MapGet("/car-image/wikipedia", GetWikipediaCarImageAsync);
         return endpoints;
     }
 
@@ -42,5 +43,31 @@ public static class CarCatalogEndpoints
         };
         return Results.Ok(new CarImageResponse(status, result.ImageUrl, result.PhotographerName,
             result.PhotographerUrl, result.PhotoUrl, result.UnsplashUrl, result.IsExactVehicle, message));
+    }
+
+    private static async Task<IResult> GetWikipediaCarImageAsync(int modelId, int year, IWikipediaCarImageService images,
+        CancellationToken cancellationToken)
+    {
+        if (modelId <= 0)
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["modelId"] = ["A positive modelId is required."] });
+        if (year < 1886 || year > DateTime.UtcNow.Year + 1)
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["year"] = ["Vehicle year is outside the valid range."] });
+
+        var result = await images.GetImageAsync(modelId, year, cancellationToken);
+        if (result.Status == CarImageStatus.ModelNotFound) return Results.NotFound();
+        if (result.Status == CarImageStatus.InvalidYear)
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["year"] = ["Year is outside this model's known range."] });
+
+        var (status, message) = result.Status switch
+        {
+            CarImageStatus.Found => ("found", result.IsExactVehicle
+                ? "Year-matched vehicle photo from Wikimedia."
+                : "Model-matched vehicle photo from Wikipedia."),
+            CarImageStatus.NoImage => ("noImage", "No suitable Wikimedia photo was found; display a local placeholder."),
+            CarImageStatus.RateLimited => ("rateLimited", "Wikimedia image search is temporarily rate limited; display a local placeholder."),
+            _ => ("unavailable", "Wikimedia image search is temporarily unavailable; display a local placeholder.")
+        };
+        return Results.Ok(new CarImageResponse(status, result.ImageUrl, result.PhotographerName,
+            result.PhotographerUrl, result.PhotoUrl, null, result.IsExactVehicle, message));
     }
 }
