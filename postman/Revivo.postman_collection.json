@@ -480,6 +480,150 @@
           "response": []
         },
         {
+          "name": "Upload Vehicle Image",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Returns uploaded imageUrl under /uploads/vehicles/', () => { pm.expect(body.imageUrl).to.be.a('string'); pm.expect(body.imageUrl).to.include('/uploads/vehicles/'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": [],
+                  "description": "Select a local .jpg, .jpeg, .png, or .webp file (max 5 MB)."
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/vehicles/upload-image",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "vehicles",
+                "upload-image"
+              ]
+            },
+            "description": "Select a local JPEG, PNG, or WebP file (<= 5 MB) in the Body -> form-data 'file' field before sending. Pass the returned imageUrl to Add Vehicle or Update Vehicle.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Upload Vehicle Image Missing File (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('File validation error returned', () => pm.expect(pm.response.json().errors).to.have.property('file'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "note",
+                  "value": "missing-file",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/vehicles/upload-image",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "vehicles",
+                "upload-image"
+              ]
+            },
+            "description": "Verifies missing file returns 400 ValidationProblem under errors.file.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Upload Vehicle Image Without Token (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": []
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/vehicles/upload-image",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "vehicles",
+                "upload-image"
+              ]
+            },
+            "description": "Verifies unauthenticated upload request returns 401 Unauthorized.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
           "name": "Get My Vehicles",
           "event": [
             {
@@ -1591,7 +1735,7 @@
                   "pm.test('Status is 200', () => pm.response.to.have.status(200));",
                   "const image = pm.response.json();",
                   "pm.test('Wikipedia image response is explicit', () => { pm.expect(['found','noImage','unavailable','rateLimited']).to.include(image.status); pm.expect(image.unsplashUrl).to.equal(null); pm.expect(image.isExactVehicle).to.be.a('boolean'); pm.expect(image.message).to.be.a('string').and.not.empty; });",
-                  "pm.test('Found photos use Wikimedia URLs and attribution', () => { if (image.status === 'found') { pm.expect(image.imageUrl).to.match(/^https:\\/\\/upload\\.wikimedia\\.org\\//); pm.expect(image.photographerName).to.be.a('string').and.not.empty; pm.expect(image.photographerUrl).to.be.a('string').and.not.empty; pm.expect(image.photoUrl).to.be.a('string').and.not.empty; } else { pm.expect(image.imageUrl).to.equal(null); pm.expect(image.photographerName).to.equal(null); } });"
+                  "pm.test('Found photos use Wikimedia URLs and attribution', () => { if (image.status === 'found') { pm.expect(image.imageUrl).to.match(/^https:\\/\\/(upload|thumb)\\.wikimedia\\.org\\//); pm.expect(image.photographerName).to.be.a('string').and.not.empty; pm.expect(image.photographerUrl).to.be.a('string').and.not.empty; pm.expect(image.photoUrl).to.be.a('string').and.not.empty; } else { pm.expect(image.imageUrl).to.equal(null); pm.expect(image.photographerName).to.equal(null); } });"
                 ]
               }
             }

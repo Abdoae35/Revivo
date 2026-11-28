@@ -29,3 +29,6 @@ secrets.json
 
 # Logs
 *.log
+
+# Local uploaded files
+Revivo.Api/wwwroot/uploads/

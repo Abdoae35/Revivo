@@ -6,6 +6,7 @@ public sealed record CarImageModelDto(string Make, string Model, int? YearStart,
 public sealed record VehicleDto(int Id, Guid OwnerId, int CarModelId, int Year, int CurrentMileageKm,
     string? Nickname, string? ImageUrl, DateTimeOffset CreatedAt);
 public sealed record VehicleInput(int CarModelId, int Year, int CurrentMileageKm, string? Nickname, string? ImageUrl);
+public sealed record VehicleImageUploadResponse(string ImageUrl);
 
 public interface ICarCatalogService
 {

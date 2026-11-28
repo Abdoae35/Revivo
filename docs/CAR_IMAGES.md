@@ -25,7 +25,7 @@ Revivo also exposes a public Wikipedia/Wikimedia lookup endpoint alongside Unspl
 It uses the same request validation and status codes as `/api/car-catalog/car-image` (`400` for invalid `modelId` or `year`, `404` for an unknown model) and returns the same `CarImageResponse` JSON shape so clients can consume both endpoints with one model:
 
 - `status`: `"found"`, `"noImage"`, `"rateLimited"`, or `"unavailable"`.
-- `imageUrl`: HTTPS `https://upload.wikimedia.org/...` thumbnail URL (`>= 400px` wide; SVGs, logos, badges, icons, and interior/engine/diagram files are excluded).
+- `imageUrl`: HTTPS `https://upload.wikimedia.org/...` or `https://thumb.wikimedia.org/...` thumbnail URL (`>= 400px` wide; SVGs, logos, badges, icons, and interior/engine/diagram files are excluded).
 - `photographerName`: Wikimedia Commons author/file attribution or `"Wikipedia · {Article Title}"`.
 - `photographerUrl` and `photoUrl`: Wikimedia Commons file page or English Wikipedia article URL.
 - `unsplashUrl`: Always `null` so clients render Wikipedia/Wikimedia attribution instead of Unsplash links.

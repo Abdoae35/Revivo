@@ -208,6 +208,67 @@ public class WikipediaCarImageTests
     }
 
     [Fact]
+    public async Task AcceptsThumbWikimediaOrgUrlWithQueryParameters()
+    {
+        const string thumbHostJson = """
+            {
+              "query": {
+                "pages": {
+                  "498": {
+                    "pageid": 498,
+                    "title": "Toyota Corolla",
+                    "index": 1,
+                    "fullurl": "https://en.wikipedia.org/wiki/Toyota_Corolla",
+                    "thumbnail": {
+                      "source": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/10/Car.svg/960px-Car.svg.png?utm_source=en.wikipedia.org",
+                      "width": 960,
+                      "height": 600
+                    }
+                  },
+                  "499": {
+                    "pageid": 499,
+                    "title": "Toyota Corolla",
+                    "index": 2,
+                    "fullurl": "https://en.wikipedia.org/wiki/Toyota_Corolla",
+                    "thumbnail": {
+                      "source": "https://thumb.wikimedia.org/wikipedia/commons/1/10/Car.svg?utm_source=en.wikipedia.org",
+                      "width": 960,
+                      "height": 600
+                    }
+                  },
+                  "500": {
+                    "pageid": 500,
+                    "title": "Toyota Corolla",
+                    "index": 3,
+                    "fullurl": "https://en.wikipedia.org/wiki/Toyota_Corolla",
+                    "thumbnail": {
+                      "source": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/44/Toyota_Corolla_sedan.jpg/960px-Toyota_Corolla_sedan.jpg?utm_source=en.wikipedia.org",
+                      "width": 960,
+                      "height": 600
+                    }
+                  }
+                }
+              }
+            }
+            """;
+
+        var handler = new StubHandler(req =>
+        {
+            var url = req.RequestUri!.ToString();
+            if (url.Contains("redirects=1") && url.Contains("titles=")) return JsonOk(thumbHostJson);
+            return JsonOk(EmptyQueryJson);
+        });
+        var service = CreateService(handler);
+
+        var result = await service.GetImageAsync(7, 2020, CancellationToken.None);
+
+        Assert.Equal(CarImageStatus.Found, result.Status);
+        Assert.Equal(
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/44/Toyota_Corolla_sedan.jpg/960px-Toyota_Corolla_sedan.jpg?utm_source=en.wikipedia.org",
+            result.ImageUrl);
+    }
+
+    [Fact]
     public async Task RejectsSvgLogosIconsHttpAndNarrowImages()
     {
         const string rejectedJson = """

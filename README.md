@@ -73,6 +73,7 @@ Routes below show path parameters without the ASP.NET Core `:int` constraint. Un
 | Method | Route | Description |
 | --- | --- | --- |
 | POST | `/api/vehicles` | Create an owned vehicle. |
+| POST | `/api/vehicles/upload-image` | Upload a custom vehicle photo (`multipart/form-data` `file`, max 5 MB `.jpg`/`.jpeg`/`.png`/`.webp`) and return its public `imageUrl`. |
 | GET | `/api/vehicles` | List owned vehicles. |
 | GET | `/api/vehicles/{id}` | Read an owned or accepted shared vehicle. |
 | PUT | `/api/vehicles/{id}` | Update an owned vehicle. |
@@ -194,36 +195,12 @@ The backend exposes two public car image endpoints that both accept `modelId` an
 
 See [docs/CAR_IMAGES.md](docs/CAR_IMAGES.md) for full lookup tiers, filtering rules, and attribution details.
 
-### Car images (two backend options)
+#### Custom owner photo upload (`POST /api/vehicles/upload-image`)
 
-The backend exposes two public car image endpoints that both accept `modelId` and `year` and return the same `CarImageResponse` JSON contract (`status`, `imageUrl`, `photographerName`, `photographerUrl`, `photoUrl`, `unsplashUrl`, `isExactVehicle`, `message`).
-
-#### Option 1: Wikipedia / Wikimedia (`GET /api/car-catalog/car-image/wikipedia`)
-
-- **Backend setup:** No API key or configuration is required. The API automatically sends the required Wikimedia `User-Agent` header (`RevivoApi/1.0 (car-catalog-image-service)`), filters out SVGs/logos/icons/narrow images, and caches results in memory (`found` 12 h, `noImage` 30 m, `rateLimited` 1 m).
-- **How to integrate in a client (e.g. Flutter):**
-  1. Get the vehicle's `modelId` and `year` (from `/api/car-catalog/models` and `/api/car-catalog/models/{modelId}/years`, or from a saved vehicle).
-  2. Call `GET /api/car-catalog/car-image/wikipedia?modelId={modelId}&year={year}` (no JWT required).
-  3. Inspect `status`:
-     - If `"found"` and `imageUrl` is non-null, render `imageUrl` (include a `User-Agent` header in mobile image requests so Wikimedia's CDN accepts them) and show attribution using `photographerName` linked to `photoUrl`. `unsplashUrl` is always `null`; `isExactVehicle` is `true` for exact-year Wikimedia Commons matches and `false` for Wikipedia generation/canonical model fallbacks.
-     - If `"noImage"`, `"rateLimited"`, or `"unavailable"`, show a bundled local car placeholder.
-
-#### Option 2: Unsplash (`GET /api/car-catalog/car-image`)
-
-- **Backend setup:**
-  1. Create an app in the [Unsplash Developer Portal](https://unsplash.com/developers) and copy its **Access Key**.
-  2. Store the key in .NET User Secrets (keep it outside Git):
-     ```sh
-     dotnet user-secrets set "Unsplash:AccessKey" "<your-unsplash-access-key>" --project Revivo.Api
-     ```
-  3. Restart `Revivo.Api`. Results are cached in memory (`found` 6 h, `noImage` 15 m, `rateLimited` 1 m).
-- **How to integrate in a client (e.g. Flutter):**
-  1. Call `GET /api/car-catalog/car-image?modelId={modelId}&year={year}` (no JWT required).
-  2. Inspect `status`:
-     - If `"found"` and `imageUrl` is non-null, hotlink `imageUrl` directly (do not proxy or re-host it) and display `"Photo by {photographerName} on Unsplash"` linking to `photographerUrl` and `unsplashUrl`. Avoid copying only `imageUrl` into `Vehicle.ImageUrl` without keeping attribution.
-     - If `"noImage"`, `"rateLimited"`, `"notConfigured"`, or `"unavailable"`, show a bundled local car placeholder.
-
-See [docs/CAR_IMAGES.md](docs/CAR_IMAGES.md) for full lookup tiers, filtering rules, and attribution details.
+Vehicle owners can also upload their own car photo instead of using catalog image lookup:
+1. Send an authenticated `POST /api/vehicles/upload-image` (`Authorization: Bearer <token>`) as `multipart/form-data` with field `file` (`.jpg`, `.jpeg`, `.png`, or `.webp` up to 5 MB; verified by file signature).
+2. The API stores the file under `wwwroot/uploads/vehicles/{ownerId}/{guid}.{ext}`, serves it publicly via static files, and returns `{ "imageUrl": "https://.../uploads/vehicles/{ownerId}/{fileName}" }`.
+3. Pass the returned `imageUrl` into `POST /api/vehicles` or `PUT /api/vehicles/{id}` to save it on that owner's vehicle record.
 
 ## Testing
 

@@ -222,10 +222,15 @@ public sealed partial class WikipediaCarImageService(
     {
         if (!Uri.TryCreate(value, UriKind.Absolute, out var uri)) return false;
         if (uri.Scheme != Uri.UriSchemeHttps) return false;
-        if (!uri.Host.Equals("upload.wikimedia.org", StringComparison.OrdinalIgnoreCase)) return false;
+        if (!uri.Host.Equals("upload.wikimedia.org", StringComparison.OrdinalIgnoreCase) &&
+            !uri.Host.Equals("thumb.wikimedia.org", StringComparison.OrdinalIgnoreCase))
+            return false;
 
         var decodedPath = Uri.UnescapeDataString(uri.AbsolutePath);
-        if (ContainsAnyTerm(decodedPath, ExcludedImageTerms)) return false;
+        if (decodedPath.EndsWith(".svg", StringComparison.OrdinalIgnoreCase) ||
+            decodedPath.EndsWith(".svg.png", StringComparison.OrdinalIgnoreCase) ||
+            ContainsAnyTerm(decodedPath, ExcludedImageTerms))
+            return false;
 
         return true;
     }
