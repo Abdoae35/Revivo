@@ -17,6 +17,11 @@ Directory.CreateDirectory(webRootPath);
 builder.Environment.WebRootPath = webRootPath;
 builder.Environment.WebRootFileProvider = new PhysicalFileProvider(webRootPath);
 
+if (string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString("RevivoDb")))
+{
+    builder.Configuration.AddUserSecrets<Program>(optional: true);
+}
+
 builder.Services.AddOpenApi();
 builder.Services.AddInfrastructure(builder.Configuration);
 
