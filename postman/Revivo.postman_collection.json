@@ -1193,7 +1193,7 @@
                 "exec": [
                   "pm.test('Status is 200', () => pm.response.to.have.status(200));",
                   "const result = pm.response.json();",
-                  "pm.test('Reading created and mileage updated', () => { pm.expect(result.readingId).to.be.a('number'); pm.expect(result.vehicleId).to.equal(Number(pm.collectionVariables.get('vehicleId'))); pm.expect(result.currentMileageKm).to.equal(20000); pm.expect(result.recordedAt).to.be.a('string'); });",
+                  "pm.test('Reading created and mileage updated', () => { pm.expect(result.readingId).to.be.a('number'); pm.expect(result.vehicleId).to.equal(Number(pm.collectionVariables.get('vehicleId'))); pm.expect(result.previousMileageKm).to.be.a('number'); pm.expect(result.currentMileageKm).to.equal(20000); pm.expect(result.deltaKm).to.equal(result.currentMileageKm - result.previousMileageKm); pm.expect(result.source).to.equal('Manual'); pm.expect(result.recordedAt).to.be.a('string'); pm.expect(result.streak).to.be.an('object'); pm.expect(result.streak.checkedInThisWeek).to.equal(true); });",
                   "pm.collectionVariables.set('odometerReadingId', String(result.readingId));"
                 ]
               }
@@ -1229,10 +1229,10 @@
                 }
               ]
             },
-            "description": "Use a mileage at least as high as the vehicle current mileage.",
+            "description": "Use a mileage at least as high as the vehicle current mileage. Optional source accepts Manual, WeeklyCheckIn, or CameraOcr (defaults to Manual).",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"mileageKm\": 20000\n}",
+              "raw": "{\n  \"mileageKm\": 20000,\n  \"source\": \"Manual\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1284,6 +1284,108 @@
               ]
             },
             "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "Get Odometer Streak",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "const streak = pm.response.json();",
+                  "pm.test('Weekly streak summary returned', () => { pm.expect(streak.vehicleId).to.equal(Number(pm.collectionVariables.get('vehicleId'))); pm.expect(streak.currentStreakWeeks).to.be.a('number'); pm.expect(streak.longestStreakWeeks).to.be.a('number'); pm.expect(streak.checkedInThisWeek).to.be.a('boolean'); pm.expect(streak.currentWeekStartDate).to.match(/^\\d{4}-\\d{2}-\\d{2}$/); pm.expect(streak.currentWeekEndDate).to.match(/^\\d{4}-\\d{2}-\\d{2}$/); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/vehicles/{{vehicleId}}/odometer/streak",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "vehicles",
+                "{{vehicleId}}",
+                "odometer",
+                "streak"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Returns per-vehicle weekly odometer streak summary (owner or accepted share)."
+          },
+          "response": []
+        },
+        {
+          "name": "Invalid Check-in Source (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Source validation returned', () => pm.expect(pm.response.json().errors).to.have.property('source'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/vehicles/{{vehicleId}}/odometer",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "vehicles",
+                "{{vehicleId}}",
+                "odometer"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Verifies invalid source values return 400 ValidationProblem under errors.source.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mileageKm\": 20000,\n  \"source\": \"InvalidSource\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           },
           "response": []
         },

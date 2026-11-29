@@ -446,11 +446,21 @@ namespace Revivo.Infrastructure.Persistence.Migrations
                     b.Property<int>("MileageKm")
                         .HasColumnType("int");
 
+                    b.Property<int?>("PreviousMileageKm")
+                        .HasColumnType("int");
+
                     b.Property<DateTimeOffset>("RecordedAt")
                         .HasColumnType("datetimeoffset");
 
                     b.Property<Guid>("RecordedByUserId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)")
+                        .HasDefaultValue("Manual");
 
                     b.Property<int>("VehicleId")
                         .HasColumnType("int");
@@ -463,6 +473,8 @@ namespace Revivo.Infrastructure.Persistence.Migrations
                     b.ToTable("OdometerReadings", t =>
                         {
                             t.HasCheckConstraint("CK_OdometerReadings_MileageKm", "[MileageKm] >= 0");
+
+                            t.HasCheckConstraint("CK_OdometerReadings_PreviousMileageKm", "[PreviousMileageKm] IS NULL OR [PreviousMileageKm] >= 0");
                         });
                 });
 
